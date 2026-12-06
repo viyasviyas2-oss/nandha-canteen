@@ -1,0 +1,6 @@
+{
+  "name": "Nandha Canteen",
+  "description": "Nandha Canteen – Smart table-side ordering, instant UPI & cash checkout, live order tracking, and kitchen analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nandha Canteen – Smart Table-Side Ordering</title>
+  <meta name="description" content="Nandha Canteen – Smart table-side ordering, instant UPI &amp; cash checkout, live order tracking, and kitchen analytics dashboard." />
+  <meta property="og:title" content="Nandha Canteen – Smart Table-Side Ordering" />
+  <meta property="og:description" content="Nandha Canteen – Smart table-side ordering, instant UPI &amp; cash checkout, live order tracking, and kitchen analytics dashboard." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="rehearsalTopStrip" class="rehearsal-top-strip">
+    <div id="rehearsalTelemetryBar" class="rehearsal-telemetry-bar is-healthy" aria-live="polite">
+      <div class="rehearsal-telemetry-inner">
+        <span class="rehearsal-telemetry-label">REHEARSAL Live Telemetry</span>
+        <span class="rehearsal-telemetry-speed mono-num" id="rehearsalTelemetrySpeed">⚡ Response: 110ms</span>
+      </div>
+    </div>
+    <div id="rehearsalChaosBanner" class="rehearsal-banner" role="status" aria-live="polite" style="display:none;"></div>
+  </div>
+  <div id="toastBox" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- CART OVERLAY & SLIDE-OVER DRAWER -->
+  <div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping cart" style="display:none;">
+    <div class="cart-head">
+      <div>
+        <h2 class="cart-title">Your Order Cart</h2>
+        <p class="cart-sub" id="cartTableLabel">Table —</p>
+      </div>
+      <button type="button" class="icon-btn" onclick="closeCart()" aria-label="Close cart">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="cart-body" id="cartBody">
+      <div class="cart-empty">
+        <div class="empty-icon-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        </div>
+        <div class="empty-title">Your cart is empty</div>
+        <p class="empty-desc">Add dishes from the canteen menu to begin.</p>
+      </div>
+    </div>
+    <div class="cart-foot" id="cartFoot" style="display:none;">
+      <div class="summary-line">
+        <span>Subtotal</span>
+        <span class="mono-num" id="cartSubtotal">₹0</span>
+      </div>
+      <div class="summary-line">
+        <span>GST (5%)</span>
+        <span class="mono-num" id="cartGst">₹0</span>
+      </div>
+      <div class="summary-line summary-total">
+        <span>Total Payable</span>
+        <span class="mono-num total-accent" id="cartTotal">₹0</span>
+      </div>
+      <button type="button" id="cartProceedBtn" class="btn btn-primary btn-full btn-lg" onclick="goToPayment()">
+        Proceed to Checkout
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- CUSTOMER TOPBAR (3-Zone Contract) -->
+  <header class="topbar" id="customerTopbar">
+    <div class="topbar-inner">
+      <div class="brand-cluster">
+        <a href="#home" class="brand-wordmark" onclick="event.preventDefault(); nav('home');">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <span>Nandha Canteen</span>
+        </a>
+        <div class="rehearsal-status-pill is-healthy" id="rehearsalStatusPill" title="REHEARSAL AI Live Monitor">
+          <span class="rehearsal-dot" aria-hidden="true"></span>
+          <span class="rehearsal-pill-text">System Healthy · AI Score: 98/100</span>
+        </div>
+      </div>
+
+      <nav class="top-nav" id="topNavLinks" aria-label="Main navigation">
+        <a href="#menu" class="nav-link" onclick="event.preventDefault(); goMenuOrHome();">Menu</a>
+        <a href="#how-it-works" class="nav-link" onclick="event.preventDefault(); scrollToSection('how-it-works');">How It Works</a>
+        <a href="#order" class="nav-link" onclick="event.preventDefault(); nav('order');">Track Order</a>
+        <a href="#admin" class="nav-link" onclick="event.preventDefault(); nav('admin-login');">Admin</a>
+      </nav>
+
+      <div class="top-actions" id="topR">
+        <button type="button" class="btn btn-primary btn-sm" onclick="nav('customer-login')">Order Now</button>
+      </div>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileNav()" aria-label="Toggle navigation menu" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="mobile-nav-drawer" id="mobileNavDrawer">
+      <a href="#menu" class="mobile-nav-link" onclick="event.preventDefault(); closeMobileNav(); goMenuOrHome();">Menu</a>
+      <a href="#how-it-works" class="mobile-nav-link" onclick="event.preventDefault(); closeMobileNav(); scrollToSection('how-it-works');">How It Works</a>
+      <a href="#order" class="mobile-nav-link" onclick="event.preventDefault(); closeMobileNav(); nav('order');">Track Order</a>
+      <a href="#admin" class="mobile-nav-link" onclick="event.preventDefault(); closeMobileNav(); nav('admin-login');">Kitchen Admin</a>
+    </div>
+  </header>
+
+  <!-- ══════════ PAGE: HOME ══════════ -->
+  <main class="pg on" id="pg-home">
+    <!-- Hero Showcase (Deep Charcoal Contrast) -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Table-Side Ordering · Nandha Campus</p>
+          <h1 class="hero-title">Fresh South Indian meals, delivered to your table.</h1>
+          <p class="hero-desc">
+            Scan your table QR, explore today’s hot kitchen dishes, pay once via GPay UPI or cash on delivery, and track preparation in real time.
+          </p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-primary btn-lg" onclick="nav('customer-login')">
+              Start Ordering
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+            <button type="button" class="btn btn-ghost-dark btn-lg" onclick="nav('admin-login')">
+              Kitchen Admin
+            </button>
+          </div>
+        </div>
+        <div class="hero-media">
+          <img
+            src="/src/assets/images/hero_canteen_spread_1796479718336.jpg"
+            alt="South Indian feast spread featuring masala dosa, soft idlis, meals thali, and brass filter coffee"
+            referrerpolicy="no-referrer"
+          />
+          <div class="hero-media-scrim" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- 4-Column Grounded Canteen Facts Strip -->
+      <div class="container">
+        <div class="fact-strip">
+          <div class="fact-cell">
+            <div class="fact-val mono-num" id="homeMenuCount">9</div>
+            <div class="fact-label">Kitchen Dishes</div>
+          </div>
+          <div class="fact-cell">
+            <div class="fact-val mono-num">50</div>
+            <div class="fact-label">Dining Tables</div>
+          </div>
+          <div class="fact-cell">
+            <div class="fact-val mono-num">4 min</div>
+            <div class="fact-label">Avg Preparation</div>
+          </div>
+          <div class="fact-cell">
+            <div class="fact-val mono-num">7AM–7PM</div>
+            <div class="fact-label">Daily Service</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Menu Preview directly accessible on Home -->
+    <section class="section-light" id="home-menu-section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker">Today’s Kitchen Menu</p>
+            <h2 class="section-title">Browse &amp; order from your seat</h2>
+          </div>
+          <div class="cat-tabs" id="homeCatRow" role="tablist" aria-label="Menu categories">
+            <button type="button" class="cat-tab on" data-cat="All">All Items</button>
+            <button type="button" class="cat-tab" data-cat="Breakfast">Breakfast</button>
+            <button type="button" class="cat-tab" data-cat="Lunch">Lunch</button>
+            <button type="button" class="cat-tab" data-cat="Snacks">Snacks</button>
+            <button type="button" class="cat-tab" data-cat="Beverages">Beverages</button>
+          </div>
+        </div>
+
+        <div class="food-grid" id="homeMenuGrid"></div>
+      </div>
+    </section>
+
+    <!-- How It Works (4-Step Flow) -->
+    <section class="section-cream" id="how-it-works">
+      <div class="container">
+        <div class="section-head-stack">
+          <p class="section-kicker">How It Works</p>
+          <h2 class="section-title">From table scan to fresh meal in 4 steps</h2>
+        </div>
+        <div class="steps-grid">
+          <div class="step-item">
+            <span class="step-index mono-num">01</span>
+            <h3 class="step-title">Select Your Table</h3>
+            <p class="step-desc">Enter your name, mobile number, and table number (1–50) with zero password friction.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-index mono-num">02</span>
+            <h3 class="step-title">Build Your Cart</h3>
+            <p class="step-desc">Filter breakfast, lunch, snacks, or beverages and add multiple dishes in one order.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-index mono-num">03</span>
+            <h3 class="step-title">Pay Your Way</h3>
+            <p class="step-desc">Complete checkout instantly with GPay QR, direct UPI ID, or Cash on Delivery.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-index mono-num">04</span>
+            <h3 class="step-title">Track &amp; Enjoy</h3>
+            <p class="step-desc">Follow live kitchen progress from Preparing to Ready, served right at your seat.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <strong>Nandha Canteen</strong>
+          <span aria-hidden="true">·</span>
+          <span>Smart Table-Side Ordering System</span>
+        </div>
+        <div class="footer-links">
+          <a href="#customer-login" onclick="event.preventDefault(); nav('customer-login');">Customer Login</a>
+          <a href="#order" onclick="event.preventDefault(); nav('order');">Order Tracker</a>
+          <a href="#admin-login" onclick="event.preventDefault(); nav('admin-login');">Kitchen Admin</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ══════════ PAGE: CUSTOMER LOGIN ══════════ -->
+  <section class="pg" id="pg-customer-login">
+    <div class="auth-shell">
+      <div class="auth-card">
+        <div class="auth-head">
+          <div class="auth-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <h1 class="auth-title">Customer Sign In</h1>
+          <p class="auth-sub">Enter your details and table number to start ordering.</p>
+        </div>
+        <div class="auth-body">
+          <div class="field-group">
+            <label class="field-label" for="stName">Full Name</label>
+            <input class="field-input" id="stName" type="text" placeholder="e.g. Albert" autocomplete="name" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stPhone">Mobile Number</label>
+            <input class="field-input" id="stPhone" type="tel" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" />
+            <p class="field-hint">Used on your digital bill receipt</p>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="stTable">Table Number</label>
+            <input class="field-input mono-num" id="stTable" type="number" min="1" max="50" placeholder="1 – 50" value="1" />
+            <p class="field-hint">Check the table marker printed at your seat (1–50)</p>
+          </div>
+          <div class="form-error" id="custLoginErr" role="alert" style="display:none;"></div>
+          <button type="button" class="btn btn-primary btn-full btn-lg" onclick="doLogin()">Enter Canteen Menu</button>
+          <p class="auth-footnote">No password required · Instant table session</p>
+        </div>
+      </div>
+      <div class="auth-switch">
+        <button type="button" class="text-link" onclick="nav('admin-login')">Kitchen staff? Sign in to Admin Console →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: CUSTOMER MENU ══════════ -->
+  <section class="pg" id="pg-menu">
+    <div class="container page-pad">
+      <div class="menu-banner">
+        <div>
+          <p class="section-kicker">Active Dining Session</p>
+          <h1 class="menu-welcome-title" id="menuWelcome">Welcome to Nandha Canteen</h1>
+          <p class="menu-welcome-sub" id="menuTableMsg">Table — · Canteen Hours: 7AM–7PM</p>
+        </div>
+        <div class="menu-banner-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="nav('order')">Track Order</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openCart()">View Cart (<span id="bannerCartCount">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="menu-toolbar">
+        <div class="cat-tabs" id="catRow" role="tablist" aria-label="Filter menu by category">
+          <button type="button" class="cat-tab on" data-cat="All">All Items</button>
+          <button type="button" class="cat-tab" data-cat="Breakfast">Breakfast</button>
+          <button type="button" class="cat-tab" data-cat="Lunch">Lunch</button>
+          <button type="button" class="cat-tab" data-cat="Snacks">Snacks</button>
+          <button type="button" class="cat-tab" data-cat="Beverages">Beverages</button>
+        </div>
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="menuSearchInput" class="search-input" placeholder="Search dosa, idly, coffee..." aria-label="Search menu items" oninput="handleMenuSearch()" />
+        </div>
+      </div>
+
+      <div class="food-grid" id="menuGrid"></div>
+    </div>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand"><strong>Nandha Canteen</strong> · Freshly prepared to order</div>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ══════════ PAGE: CHECKOUT & PAYMENT ══════════ -->
+  <section class="pg" id="pg-payment">
+    <div class="container-narrow page-pad">
+      <!-- Checkout Progress Bar -->
+      <div class="checkout-stepper" id="checkoutStepper" aria-label="Checkout progress">
+        <div class="cs-step active" data-step="1"><span class="cs-dot mono-num">1</span><span>Review &amp; Method</span></div>
+        <div class="cs-line"></div>
+        <div class="cs-step" data-step="2"><span class="cs-dot mono-num">2</span><span>Payment</span></div>
+        <div class="cs-line"></div>
+        <div class="cs-step" data-step="3"><span class="cs-dot mono-num">3</span><span>Receipt</span></div>
+      </div>
+
+      <!-- Step 1: Order Summary & Payment Selection -->
+      <div class="pstep on" id="ps1">
+        <div class="checkout-header">
+          <p class="section-kicker">Checkout</p>
+          <h1 class="checkout-title">Review order &amp; select payment</h1>
+        </div>
+
+        <div class="surface-card summary-card">
+          <div class="surface-card-head">
+            <span>Order Summary</span>
+            <button type="button" class="text-link-sm" onclick="nav('menu')">+ Add More Items</button>
+          </div>
+          <div id="payItemsList"></div>
+          <div class="summary-breakdown">
+            <div class="summary-line"><span>Subtotal</span><span class="mono-num" id="paySubtotal">₹0</span></div>
+            <div class="summary-line"><span>GST (5%)</span><span class="mono-num" id="payGst">₹0</span></div>
+            <div class="summary-line summary-total">
+              <span>Total Amount</span>
+              <span class="mono-num total-accent" id="payTotal">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="field-label" style="margin-top:24px;margin-bottom:12px;">Choose Payment Method</p>
+
+        <div class="pay-methods">
+          <button type="button" class="pay-method-btn" onclick="showPS('ps2qr')">
+            <span class="pay-method-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+            </span>
+            <span class="pay-method-copy">
+              <strong>Scan GPay QR Code</strong>
+              <span>Scan QR directly with Google Pay or any UPI camera</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button type="button" class="pay-method-btn" onclick="showPS('ps2upi')">
+            <span class="pay-method-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+            </span>
+            <span class="pay-method-copy">
+              <strong>Pay via UPI ID</strong>
+              <span>Launch GPay, PhonePe, Paytm or copy UPI ID</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button type="button" class="pay-method-btn" onclick="showPS('ps2cod')">
+            <span class="pay-method-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+            </span>
+            <span class="pay-method-copy">
+              <strong>Cash on Delivery</strong>
+              <span>Pay cash when staff serves the order to your table</span>
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2A: Scan GPay QR -->
+      <div class="pstep" id="ps2qr">
+        <button type="button" class="back-btn" onclick="showPS('ps1')">← Back to payment options</button>
+        <div class="checkout-header">
+          <p class="section-kicker">GPay QR Checkout</p>
+          <h2 class="checkout-title">Scan &amp; pay total</h2>
+        </div>
+
+        <div class="surface-card qr-card">
+          <div class="qr-frame">
+            <img src="/src/assets/images/gpay_qr.jpg" alt="Nandha Canteen GPay UPI QR Code" referrerpolicy="no-referrer" />
+          </div>
+          <p class="qr-payee">Payee · C. Albert Gideon</p>
+          <p class="qr-upi mono-num">albertgideon07-2@okicici</p>
+          <div class="amount-callout">
+            <span>Amount Payable</span>
+            <strong class="mono-num" id="qrAmt">₹—</strong>
+          </div>
+          <a id="gpayLink" href="#" class="btn btn-success btn-full">Open GPay / UPI App Directly</a>
+          <p class="qr-caption">Tap above on mobile or scan the QR code with your phone camera.</p>
+        </div>
+
+        <div class="surface-card utr-card">
+          <label class="checkbox-row" for="qrCheck">
+            <input type="checkbox" id="qrCheck" />
+            <span>I confirm I have successfully paid <strong id="qrAmtCf">₹—</strong> via GPay and received confirmation.</span>
+          </label>
+          <div class="field-group" style="margin-top:14px;margin-bottom:14px;">
+            <label class="field-label" for="qrUtrInput">UPI Transaction ID / UTR Number *</label>
+            <input class="field-input mono-num" id="qrUtrInput" type="text" placeholder="e.g. 412389012345 (min 6 chars)" />
+            <p class="field-hint">Open GPay → tap transaction → copy 12-digit UTR / Transaction ID</p>
+          </div>
+          <div class="rehearsal-checkout-error" id="rehearsalCheckoutErrQr" role="alert" style="display:none;"></div>
+          <button type="button" onclick="confirmUPI('qrCheck')" class="btn btn-primary btn-full btn-lg">Confirm &amp; Place Order</button>
+        </div>
+      </div>
+
+      <!-- Step 2B: Pay via UPI ID -->
+      <div class="pstep" id="ps2upi">
+        <button type="button" class="back-btn" onclick="showPS('ps1')">← Back to payment options</button>
+        <div class="checkout-header">
+          <p class="section-kicker">Direct UPI Transfer</p>
+          <h2 class="checkout-title">Pay via UPI ID</h2>
+        </div>
+
+        <div class="surface-card upi-panel">
+          <p class="field-label">Launch UPI App</p>
+          <div class="upi-apps-row">
+            <a id="gpayUpiLink" href="#" class="upi-app-tile">GPay</a>
+            <a href="phonepe://pay" class="upi-app-tile">PhonePe</a>
+            <a href="paytmmp://pay" class="upi-app-tile">Paytm</a>
+          </div>
+
+          <p class="field-label" style="margin-top:18px;">Merchant UPI ID</p>
+          <div class="upi-copy-box">
+            <div>
+              <span class="upi-box-label">Pay to</span>
+              <div class="mono-num upi-id-text">albertgideon07-2@okicici</div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyUPI()">Copy ID</button>
+          </div>
+
+          <div class="amount-callout" style="margin-top:14px;">
+            <span>Exact Amount</span>
+            <strong class="mono-num" id="upiAmt">₹—</strong>
+          </div>
+        </div>
+
+        <div class="surface-card utr-card">
+          <label class="checkbox-row" for="upiCheck">
+            <input type="checkbox" id="upiCheck" />
+            <span>I confirm I have paid <strong id="upiAmtCf">₹—</strong> to <strong>albertgideon07-2@okicici</strong>.</span>
+          </label>
+          <div class="field-group" style="margin-top:14px;margin-bottom:14px;">
+            <label class="field-label" for="upiUtrInput">UPI Transaction ID / UTR Number *</label>
+            <input class="field-input mono-num" id="upiUtrInput" type="text" placeholder="e.g. 412389012345 (min 6 chars)" />
+            <p class="field-hint">Required to verify payment at the kitchen counter</p>
+          </div>
+          <div class="rehearsal-checkout-error" id="rehearsalCheckoutErrUpi" role="alert" style="display:none;"></div>
+          <button type="button" onclick="confirmUPI('upiCheck')" class="btn btn-primary btn-full btn-lg">Confirm &amp; Place Order</button>
+        </div>
+      </div>
+
+      <!-- Step 2C: Cash on Delivery -->
+      <div class="pstep" id="ps2cod">
+        <button type="button" class="back-btn" onclick="showPS('ps1')">← Back to payment options</button>
+        <div class="checkout-header">
+          <p class="section-kicker">Table Cash Settlement</p>
+          <h2 class="checkout-title">Cash on Delivery</h2>
+        </div>
+
+        <div class="surface-card cod-panel">
+          <p class="field-label">Keep Exact Cash Ready</p>
+          <div class="cod-amount mono-num" id="codAmt">₹—</div>
+          <p class="cod-desc">Pay directly to canteen staff when your food arrives at your table.</p>
+
+          <div class="cod-steps">
+            <div class="cod-step-row"><span class="cod-num mono-num">1</span><span>Confirm your order below to alert the kitchen</span></div>
+            <div class="cod-step-row"><span class="cod-num mono-num">2</span><span>Kitchen prepares your dishes fresh</span></div>
+            <div class="cod-step-row"><span class="cod-num mono-num">3</span><span>Staff delivers to your table · pay cash then</span></div>
+          </div>
+        </div>
+
+        <div class="rehearsal-checkout-error" id="rehearsalCheckoutErrCod" role="alert" style="display:none;"></div>
+        <button type="button" onclick="placeCOD()" class="btn btn-primary btn-full btn-lg">Confirm &amp; Pay on Delivery</button>
+      </div>
+
+      <!-- Step 3: Verifying Skeleton / Loader -->
+      <div class="pstep" id="ps3">
+        <div class="surface-card verify-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2 class="verify-title">Verifying &amp; Sending to Kitchen</h2>
+          <p class="verify-sub">Confirming order details and reserving preparation slot...</p>
+          <div class="skeleton-stack" aria-hidden="true">
+            <div class="skeleton-line w-75"></div>
+            <div class="skeleton-line w-50"></div>
+            <div class="skeleton-line w-90"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Digital Bill Receipt -->
+      <div class="pstep" id="ps4">
+        <div class="receipt-banner">
+          <div class="receipt-check" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <h1 class="receipt-heading" id="billTitle">Order Confirmed!</h1>
+          <p class="receipt-sub">Kitchen has received your ticket. Please wait at your table.</p>
+        </div>
+
+        <div class="bill-wrap">
+          <div class="bill-head">
+            <div class="bill-brand">Nandha Canteen</div>
+            <div class="bill-loc">College Campus · Digital Bill Receipt</div>
+            <div class="bill-id mono-num" id="billId">#——</div>
+          </div>
+
+          <div id="billItems"></div>
+
+          <div class="bill-total-row">
+            <div class="summary-line"><span>Subtotal</span><span class="mono-num" id="bSubtotal">₹0</span></div>
+            <div class="summary-line"><span>GST (5%)</span><span class="mono-num" id="bGst">₹0</span></div>
+            <div class="summary-line summary-total">
+              <span>Total Paid</span>
+              <span class="mono-num total-accent" id="bTotal">₹0</span>
+            </div>
+          </div>
+
+          <div class="bill-info">
+            <div class="detail-row"><span>Customer</span><strong id="bName">—</strong></div>
+            <div class="detail-row"><span>Phone</span><strong class="mono-num" id="bPhone">—</strong></div>
+            <div class="detail-row"><span>Table</span><strong id="bTable">—</strong></div>
+            <div class="detail-row"><span>Payment Method</span><strong id="bPay">—</strong></div>
+            <div class="detail-row" id="bTxnRow"><span>Transaction ID</span><code class="mono-code" id="bTxn">—</code></div>
+            <div class="detail-row"><span>Est. Ready Time</span><strong class="accent-green" id="bEst">—</strong></div>
+          </div>
+
+          <div class="bill-status">
+            <span class="status-badge status-preparing">Preparing your order</span>
+          </div>
+        </div>
+
+        <div class="surface-card quick-more-card">
+          <div class="quick-more-head">
+            <div>
+              <strong>Want to add more dishes?</strong>
+              <p>Start a quick follow-up order from the menu</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="addMore()">+ Add More</button>
+          </div>
+          <div class="quick-row" id="quickRow"></div>
+        </div>
+
+        <div class="receipt-actions">
+          <button type="button" class="btn btn-primary" onclick="nav('order')">Track Live Order</button>
+          <button type="button" class="btn btn-outline" onclick="nav('home')">Back to Home</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: LIVE ORDER TRACKING ══════════ -->
+  <section class="pg" id="pg-order">
+    <div class="container-narrow page-pad" id="orderContent">
+      <div class="surface-card empty-state-card">
+        <div class="empty-icon-box">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        </div>
+        <h2 class="empty-title">No Recent Order</h2>
+        <p class="empty-desc">Place an order from the menu to track live kitchen progress here.</p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="goMenuOrHome()">Browse Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: ADMIN LOGIN ══════════ -->
+  <section class="pg" id="pg-admin-login">
+    <div class="auth-shell auth-shell-dark">
+      <div class="auth-card auth-card-dark">
+        <div class="auth-head auth-head-dark">
+          <div class="auth-icon auth-icon-dark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h1 class="auth-title">Kitchen Admin Console</h1>
+          <p class="auth-sub">Sign in to manage live table orders, menu items, and analytics.</p>
+        </div>
+        <div class="auth-body">
+          <div class="field-group">
+            <label class="field-label" for="adUser">Username</label>
+            <input class="field-input field-input-dark" id="adUser" type="text" placeholder="admin" value="admin" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="adPass">Password</label>
+            <input class="field-input field-input-dark" id="adPass" type="password" placeholder="••••" />
+            <p class="field-hint">Default credentials: admin / 1234</p>
+          </div>
+          <div class="form-error" id="adminLoginErr" role="alert" style="display:none;"></div>
+          <button type="button" class="btn btn-primary btn-full btn-lg" onclick="doAdminLogin()">Sign In to Dashboard</button>
+          <p class="auth-footnote">Authorized canteen staff &amp; management</p>
+        </div>
+      </div>
+      <div class="auth-switch">
+        <button type="button" class="text-link text-link-dark" onclick="nav('customer-login')">Customer? Sign in with table number →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ ADMIN SAAS WORKSPACE SHELL (Shared across Admin, Menu Manage, Analytics) ══════════ -->
+  <div class="admin-workspace" id="adminWorkspace" style="display:none;">
+    <div class="adm-sidebar-backdrop" id="admSidebarBackdrop" onclick="toggleAdminSidebar(false)"></div>
+
+    <aside class="adm-sidebar" id="admSidebar" aria-label="Admin navigation">
+      <div class="adm-brand">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <div>
+          <div class="adm-brand-name">Nandha Canteen</div>
+          <div class="adm-brand-sub">Kitchen Operations</div>
+        </div>
+      </div>
+
+      <nav class="adm-nav">
+        <button type="button" class="adm-nav-item" id="admNavAdmin" onclick="nav('admin'); toggleAdminSidebar(false);">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span>Orders Dashboard</span>
+        </button>
+        <button type="button" class="adm-nav-item" id="admNavMenu" onclick="nav('menu-manage'); toggleAdminSidebar(false);">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+          <span>Menu Management</span>
+        </button>
+        <button type="button" class="adm-nav-item" id="admNavAnalytics" onclick="nav('analytics'); toggleAdminSidebar(false);">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>AI Analytics</span>
+        </button>
+      </nav>
+
+      <div class="adm-sidebar-foot">
+        <div class="adm-profile">
+          <div class="adm-avatar" aria-hidden="true">KA</div>
+          <div>
+            <div class="adm-profile-name">Kitchen Admin</div>
+            <div class="adm-profile-role">Shift Manager</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost-dark btn-sm btn-full" onclick="adminOut()">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="adm-main">
+      <header class="adm-topbar">
+        <div class="adm-topbar-left">
+          <button type="button" class="adm-burger" onclick="toggleAdminSidebar(true)" aria-label="Open admin menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div>
+            <div class="adm-breadcrumb" id="admBreadcrumb">Kitchen / Orders Dashboard</div>
+          </div>
+        </div>
+        <div class="adm-topbar-right">
+          <div class="rehearsal-status-pill rehearsal-status-pill-dark is-healthy" id="admRehearsalStatusPill" title="REHEARSAL AI Live Monitor">
+            <span class="rehearsal-dot" aria-hidden="true"></span>
+            <span class="rehearsal-pill-text">System Healthy · AI Score: 98/100</span>
+          </div>
+          <span class="adm-active-count mono-num" id="liveBadge">0 Active</span>
+          <div class="adm-profile-pill">
+            <span class="adm-avatar-sm" aria-hidden="true">KA</span>
+            <span class="adm-profile-pill-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ══════════ PAGE: ADMIN ORDERS DASHBOARD ══════════ -->
+      <section class="pg adm-pg" id="pg-admin">
+        <div class="adm-content">
+          <div class="adm-page-head">
+            <div>
+              <h1 class="adm-h1">Live Order Operations</h1>
+              <p class="adm-sub">Real-time kitchen queue · Auto-refreshes every 5 seconds</p>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="btn btn-ghost-dark btn-sm" onclick="forceRefresh()">Refresh Queue</button>
+              <button type="button" class="btn btn-danger-ghost btn-sm" onclick="clearAll()">Clear Orders</button>
+            </div>
+          </div>
+
+          <!-- Primary SaaS KPI Cards -->
+          <div class="kpi-grid-primary">
+            <div class="adm-kpi-card">
+              <div class="adm-kpi-top">
+                <span class="adm-kpi-label">Total Orders</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/></svg>
+              </div>
+              <div class="adm-kpi-val mono-num" id="kT">0</div>
+              <div class="adm-kpi-meta">
+                <span>Preparing: <strong class="mono-num" id="kP">0</strong></span>
+                <span aria-hidden="true">·</span>
+                <span>Ready: <strong class="mono-num" id="kR">0</strong></span>
+                <span aria-hidden="true">·</span>
+                <span>Done: <strong class="mono-num" id="kD">0</strong></span>
+              </div>
+            </div>
+
+            <div class="adm-kpi-card">
+              <div class="adm-kpi-top">
+                <span class="adm-kpi-label">Avg Preparation Time</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="adm-kpi-val mono-num" id="kAvgPrep">4.2 min</div>
+              <div class="adm-kpi-meta">Target window under 6.0 min per ticket</div>
+            </div>
+
+            <div class="adm-kpi-card">
+              <div class="adm-kpi-top">
+                <span class="adm-kpi-label">Total Earnings</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></svg>
+              </div>
+              <div class="adm-kpi-val mono-num adm-kpi-accent" id="kV">₹0</div>
+              <div class="adm-kpi-meta">Includes 5% GST across UPI &amp; cash orders</div>
+            </div>
+          </div>
+
+          <!-- Order Management Table -->
+          <div class="adm-panel">
+            <div class="adm-panel-head">
+              <div class="adm-panel-title-wrap">
+                <h2 class="adm-panel-title">Incoming Orders</h2>
+                <span class="adm-count-text mono-num" id="oCount">0</span>
+              </div>
+              <div class="adm-filter-bar" id="adminStatusFilter">
+                <button type="button" class="adm-filter-btn on" data-status="All" onclick="filterAdminOrders(this, 'All')">All</button>
+                <button type="button" class="adm-filter-btn" data-status="Preparing" onclick="filterAdminOrders(this, 'Preparing')">Preparing</button>
+                <button type="button" class="adm-filter-btn" data-status="Ready" onclick="filterAdminOrders(this, 'Ready')">Ready</button>
+                <button type="button" class="adm-filter-btn" data-status="Delivered" onclick="filterAdminOrders(this, 'Delivered')">Delivered</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Table</th>
+                    <th class="num-col">Amount</th>
+                    <th>Payment</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th class="num-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="adminBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Dashboard Revenue Chart + Demo Simulator Grid -->
+          <div class="adm-bottom-grid">
+            <div class="adm-panel adm-chart-panel">
+              <div class="adm-panel-head">
+                <div>
+                  <h2 class="adm-panel-title">Revenue Trend</h2>
+                  <p class="adm-panel-sub">Hourly &amp; session order earnings overview</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="adminRevChart" height="200"></canvas>
+              </div>
+            </div>
+
+            <div class="adm-panel adm-sim-panel">
+              <div class="adm-panel-head">
+                <div>
+                  <h2 class="adm-panel-title">Simulate Incoming Order</h2>
+                  <p class="adm-panel-sub">Test live kitchen queue &amp; KPI updates</p>
+                </div>
+                <button type="button" id="simulateBurstBtn" class="btn btn-sm rehearsal-burst-btn" onclick="simulateLunchBurst()">
+                  Simulate 100 Lunch Orders
+                </button>
+              </div>
+              <div class="demo-btns-grid" id="demoBtns"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════ PAGE: MENU MANAGEMENT ══════════ -->
+      <section class="pg adm-pg" id="pg-menu-manage">
+        <div class="adm-content">
+          <div class="adm-page-head">
+            <div>
+              <h1 class="adm-h1">Menu Management</h1>
+              <p class="adm-sub">Add, edit, or remove dishes synced with the customer menu</p>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openAddItemModal()">+ Add New Item</button>
+              <button type="button" class="btn btn-ghost-dark btn-sm" onclick="nav('admin')">← Orders</button>
+            </div>
+          </div>
+
+          <div class="adm-cat-bar" id="mmCatRow">
+            <button type="button" class="adm-filter-btn on" data-cat="All" onclick="mmFilter(this,'All')">All Items</button>
+            <button type="button" class="adm-filter-btn" data-cat="Breakfast" onclick="mmFilter(this,'Breakfast')">Breakfast</button>
+            <button type="button" class="adm-filter-btn" data-cat="Lunch" onclick="mmFilter(this,'Lunch')">Lunch</button>
+            <button type="button" class="adm-filter-btn" data-cat="Snacks" onclick="mmFilter(this,'Snacks')">Snacks</button>
+            <button type="button" class="adm-filter-btn" data-cat="Beverages" onclick="mmFilter(this,'Beverages')">Beverages</button>
+          </div>
+
+          <div class="adm-menu-grid" id="mmGrid"></div>
+        </div>
+      </section>
+
+      <!-- ══════════ PAGE: ANALYTICS ══════════ -->
+      <section class="pg adm-pg" id="pg-analytics">
+        <div class="adm-content">
+          <div class="adm-page-head">
+            <div>
+              <h1 class="adm-h1">Kitchen &amp; Demand Analytics</h1>
+              <p class="adm-sub">Order mix, peak dining hours, weekly demand, and stock alerts</p>
+            </div>
+            <div class="adm-actions">
+              <button type="button" class="btn btn-ghost-dark btn-sm" onclick="nav('admin')">← Back to Orders</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid-4">
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">AI Forecast Accuracy</span>
+              <div class="adm-kpi-val mono-num adm-kpi-accent">94%</div>
+            </div>
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Daily Avg Orders</span>
+              <div class="adm-kpi-val mono-num">312</div>
+            </div>
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Weekly Revenue</span>
+              <div class="adm-kpi-val mono-num">₹18.4K</div>
+            </div>
+            <div class="adm-kpi-card">
+              <span class="adm-kpi-label">Avg Prep Time</span>
+              <div class="adm-kpi-val mono-num">4.2m</div>
+            </div>
+          </div>
+
+          <div class="analytics-charts-2col">
+            <div class="adm-panel adm-chart-panel">
+              <div class="adm-panel-head">
+                <div>
+                  <h2 class="adm-panel-title">Most Ordered Items</h2>
+                  <p class="adm-panel-sub">Weekly demand share (%)</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="pieChart" height="240"></canvas>
+              </div>
+            </div>
+            <div class="adm-panel adm-chart-panel">
+              <div class="adm-panel-head">
+                <div>
+                  <h2 class="adm-panel-title">Peak Order Windows</h2>
+                  <p class="adm-panel-sub">Predicted orders per hour</p>
+                </div>
+              </div>
+              <div class="chart-canvas-wrap">
+                <canvas id="barChart" height="240"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="adm-panel adm-chart-panel" style="margin-top:20px;">
+            <div class="adm-panel-head">
+              <div>
+                <h2 class="adm-panel-title">Weekly Trend – Top 3 Dishes</h2>
+                <p class="adm-panel-sub">Monday to Saturday demand trajectory</p>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="lineChart" height="125"></canvas>
+            </div>
+          </div>
+
+          <div class="analytics-bottom-2col">
+            <div class="adm-panel adm-chart-panel">
+              <h2 class="adm-panel-title" style="margin-bottom:14px;">Popularity Index</h2>
+              <div id="insList"></div>
+            </div>
+
+            <div class="adm-panel adm-chart-panel">
+              <h2 class="adm-panel-title" style="margin-bottom:14px;">Stock Alerts</h2>
+              <div class="stock-list">
+                <div class="stock-row">
+                  <span class="status-badge status-danger">Low Stock</span>
+                  <div>
+                    <div class="stock-title">Sambar stock low</div>
+                    <div class="stock-sub">Projected to run out by 1:30 PM today</div>
+                  </div>
+                </div>
+                <div class="stock-row">
+                  <span class="status-badge status-preparing">Reorder Soon</span>
+                  <div>
+                    <div class="stock-title">Dosa batter running low</div>
+                    <div class="stock-sub">Prepare 2 extra batches before 11:00 AM</div>
+                  </div>
+                </div>
+                <div class="stock-row">
+                  <span class="status-badge status-ready">Sufficient</span>
+                  <div>
+                    <div class="stock-title">Tea &amp; Coffee sufficient</div>
+                    <div class="stock-sub">Inventory covers full day service</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="adm-panel adm-chart-panel" style="margin-top:20px;">
+            <h2 class="adm-panel-title" style="margin-bottom:14px;">AI Kitchen Recommendations</h2>
+            <div class="rec-grid">
+              <div class="rec-item">
+                <h3 class="rec-title">Extra Dosa Batter</h3>
+                <p class="rec-desc">40% higher demand between 12:00–1:00 PM. Double batch by 11:30 AM.</p>
+              </div>
+              <div class="rec-item">
+                <h3 class="rec-title">Staff Up at Lunch</h3>
+                <p class="rec-desc">80+ orders/hr at lunch peak. Deploy 2 extra counter staff 12:00–1:00 PM.</p>
+              </div>
+              <div class="rec-item">
+                <h3 class="rec-title">Samosa +25%</h3>
+                <p class="rec-desc">Increase evening snack batch from 50 to 65 units for 4:00 PM rush.</p>
+              </div>
+              <div class="rec-item">
+                <h3 class="rec-title">Saturday Snack Shift</h3>
+                <p class="rec-desc">Full meals drop 35% on Saturdays. Feature snack &amp; tea combos instead.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT MENU ITEM MODAL -->
+  <div id="mmOverlay" class="modal-overlay" onclick="closeItemModal()" style="display:none;">
+    <div id="mmModal" class="modal-dialog" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <div id="emojiPreview" class="modal-emoji-preview">🍽️</div>
+          <div>
+            <h2 class="modal-title" id="modalTitle">Add Food Item</h2>
+            <p class="modal-sub">Changes reflect immediately in the customer menu</p>
+          </div>
+        </div>
+        <button type="button" class="icon-btn icon-btn-dark" onclick="closeItemModal()" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="editItemId" value="" />
+        <div class="modal-row-split">
+          <div class="field-group">
+            <label class="field-label" for="iiName">Item Name *</label>
+            <input class="field-input field-input-dark" id="iiName" type="text" placeholder="e.g. Masala Dosa" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="iiEmoji">Icon / Emoji *</label>
+            <input class="field-input field-input-dark" id="iiEmoji" type="text" placeholder="🥞" maxlength="4" oninput="document.getElementById('emojiPreview').textContent=this.value||'🍽️'" style="text-align:center;font-size:1.2rem;" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="iiDesc">Description *</label>
+          <input class="field-input field-input-dark" id="iiDesc" type="text" placeholder="Short appetizing description..." />
+        </div>
+
+        <div class="modal-row-3">
+          <div class="field-group">
+            <label class="field-label" for="iiPrice">Price (₹) *</label>
+            <input class="field-input field-input-dark mono-num" id="iiPrice" type="number" placeholder="40" min="1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="iiTime">Prep (min) *</label>
+            <input class="field-input field-input-dark mono-num" id="iiTime" type="number" placeholder="5" min="1" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="iiCat">Category *</label>
+            <select class="field-input field-input-dark" id="iiCat">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Snacks">Snacks</option>
+              <option value="Beverages">Beverages</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-row checkbox-row-dark" for="iiHot">
+          <input type="checkbox" id="iiHot" />
+          <span>Mark as Popular item</span>
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary btn-full" onclick="saveItem()" id="saveItemBtn">Save Item</button>
+        <button type="button" class="btn btn-ghost-dark" onclick="closeItemModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div id="delOverlay" class="modal-overlay" onclick="closeDelModal()" style="display:none;">
+    <div id="delModal" class="modal-dialog modal-dialog-sm" onclick="event.stopPropagation()" style="display:none;">
+      <div class="del-emoji" id="delEmoji">🗑️</div>
+      <h2 class="modal-title" style="margin-bottom:6px;">Delete Menu Item?</h2>
+      <p class="modal-sub" style="margin-bottom:22px;">This item will be removed from both the admin catalog and the live customer menu.</p>
+      <div class="modal-foot-center">
+        <button type="button" class="btn btn-danger" onclick="confirmDelete()" id="delConfirmBtn">Delete Item</button>
+        <button type="button" class="btn btn-ghost-dark" onclick="closeDelModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING CHAOS CONTROL WIDGET (Always visible outside overflow-hidden containers) -->
+  <div id="chaosControlWidget" class="chaos-control-widget" style="position:fixed;bottom:24px;right:24px;z-index:9999;">
+    <div id="chaosControlPopup" class="chaos-control-popup" role="dialog" aria-label="Chaos Control" style="display:none;">
+      <div class="chaos-control-popup-head">
+        <span>REHEARSAL Chaos Control</span>
+        <span class="chaos-control-badge mono-num" id="chaosControlModeTag">HEALTHY</span>
+      </div>
+      <div class="chaos-control-actions">
+        <button type="button" id="chaosBtnBurst" class="chaos-action-btn chaos-action-amber" onclick="triggerChaosControl('burst')">
+          🔥 Simulate 100 Lunch Orders
+        </button>
+        <button type="button" id="chaosBtnCrash" class="chaos-action-btn chaos-action-red" onclick="triggerChaosControl('crash')">
+          💥 Crash Order API
+        </button>
+        <button type="button" id="chaosBtnReset" class="chaos-action-btn chaos-action-reset" onclick="triggerChaosControl('reset')">
+          🔄 Reset Normal
+        </button>
+      </div>
+    </div>
+    <button
+      type="button"
+      id="chaosControlToggleBtn"
+      class="chaos-control-fab"
+      onclick="toggleChaosControlPopup()"
+      aria-expanded="false"
+      aria-controls="chaosControlPopup"
+    >
+      ⚡ Chaos Control
+    </button>
+  </div>
+
+  <script type="module" src="/src/app.js"></script>
+</body>
+</html>
